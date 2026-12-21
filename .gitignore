@@ -1,0 +1,5 @@
+nvim-pack-lock.json
+/lua/local.lua
+/.luarc.json
+/.DS_Store
+*.swp
