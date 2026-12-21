@@ -47,3 +47,46 @@ vim.api.nvim_create_autocmd("LspAttach", {
     map("<leader>co", vim.lsp.buf.outgoing_calls, "Outgoing calls", buf)
   end,
 })
+
+local dap = require("dap")
+local work = require("config.profile") == "work"
+map("<leader>db", function() dap.toggle_breakpoint() end, "Toggle breakpoint")
+map("<leader>dc", function() dap.continue() end, "Continue / launch")
+map("<leader>dn", function() dap.step_over() end, "Step over")
+map("<leader>di", function() dap.step_into() end, "Step into")
+map("<leader>do", function() dap.step_out() end, "Step out")
+map("<leader>dq", function() dap.terminate() end, "Terminate")
+map("<leader>du", function() require("dapui").toggle() end, "Toggle debug UI")
+map("<leader>de", function() require("dapui").eval() end, "Evaluate", nil, { "n", "x" })
+map("<leader>dr", function()
+  local ft = vim.bo.filetype
+  if work and (ft == "java" or ft == "kotlin") then
+    require("intellij-lsp.run").run_at_cursor(false) -- no_debug = false
+  elseif not work and ft == "swift" and vim.fn.has("mac") == 1 then
+    vim.cmd.XcodebuildBuildDebug()
+  elseif not work and ft == "kotlin" then
+    -- Mixed JVM builds can reuse the Java adapter, not the Kotlin LSP.
+    local root = require("config.java").root(0)
+    for _, client in ipairs(vim.lsp.get_clients({ name = "jdtls" })) do
+      if client.config.root_dir == root then
+        dap.run({ type = "java", name = "Attach JVM", request = "attach",
+          cwd = root, hostName = "127.0.0.1", port = 5005 })
+        return
+      end
+    end
+    vim.notify("Open a Java file in this JVM project first (JDTLS required)", vim.log.levels.WARN)
+  else
+    dap.continue()
+  end
+end, "Debug project")
+map("<leader>dt", function()
+  if work and (vim.bo.filetype == "java" or vim.bo.filetype == "kotlin") then
+    vim.cmd.IntellijLspTestDebug()
+  elseif not work and vim.bo.filetype == "java" then
+    require("jdtls").test_nearest_method()
+  elseif not work and vim.bo.filetype == "swift" and vim.fn.has("mac") == 1 then
+    require("xcodebuild.integrations.dap").debug_func_test()
+  else
+    vim.notify("No test debugger for this filetype", vim.log.levels.WARN)
+  end
+end, "Debug nearest test")

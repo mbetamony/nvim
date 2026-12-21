@@ -9,7 +9,7 @@ end
 vim.opt.rtp:prepend(path)
 
 require("lazy").setup({
-  spec = { { import = "plugins" } },
+  spec = { { import = "plugins" }, { import = "profiles" } },
   local_spec = false,
   change_detection = { notify = false },
   install = { colorscheme = { "tokyonight", "habamax" } },
