@@ -20,3 +20,30 @@ map("<leader>fv", function()
     ft = "md",
   })
 end, "Vault notes")
+
+map("<leader>cf", function()
+  require("conform").format({ lsp_format = "fallback", timeout_ms = 3000 })
+end, "Format now")
+map("<leader>cF", function()
+  vim.b.no_autoformat = not vim.b.no_autoformat
+  vim.notify("Format on save: " .. (vim.b.no_autoformat and "off" or "filetype default"))
+end, "Toggle autoformat")
+map("<leader>ce", vim.diagnostic.open_float, "Line diagnostics")
+map("<leader>fd", function() Snacks.picker.diagnostics() end, "Diagnostics")
+map("[d", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Previous diagnostic")
+map("]d", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next diagnostic")
+
+vim.api.nvim_create_autocmd("LspAttach", {
+  callback = function(event)
+    local buf = event.buf
+    local client = vim.lsp.get_client_by_id(event.data.client_id)
+    if not client or client.name == "copilot" then return end
+    map("gd", vim.lsp.buf.definition, "Definition", buf)
+    map("grr", vim.lsp.buf.references, "References", buf)
+    map("K", vim.lsp.buf.hover, "Hover", buf)
+    map("<leader>ca", vim.lsp.buf.code_action, "Code action", buf, { "n", "x" })
+    map("<leader>cr", vim.lsp.buf.rename, "Rename symbol", buf)
+    map("<leader>ci", vim.lsp.buf.incoming_calls, "Incoming calls", buf)
+    map("<leader>co", vim.lsp.buf.outgoing_calls, "Outgoing calls", buf)
+  end,
+})
