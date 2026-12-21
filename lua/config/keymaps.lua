@@ -90,3 +90,33 @@ map("<leader>dt", function()
     vim.notify("No test debugger for this filetype", vim.log.levels.WARN)
   end
 end, "Debug nearest test")
+
+local agents = require("config.agents")
+map("<leader>aa", agents.choose, "Choose CLI agent")
+map("<leader>ap", agents.copy, "Copy file and line / selection", nil, { "n", "x" })
+if work then
+  map("<leader>as", "<cmd>Copilot status<cr>", "Copilot status")
+end
+
+map("<leader>gg", function() Snacks.lazygit({ cwd = vim.fs.root(0, ".git") or vim.fn.getcwd() }) end, "LazyGit")
+return {
+  git = function(buf)
+    local gs = require("gitsigns")
+    local function jump(key, direction)
+      if vim.wo.diff then
+        vim.cmd.normal({ vim.v.count1 .. key, bang = true })
+      else
+        gs.nav_hunk(direction)
+      end
+    end
+    map("]c", function() jump("]c", "next") end, "Next hunk", buf)
+    map("[c", function() jump("[c", "prev") end, "Previous hunk", buf)
+    map("<leader>gp", gs.preview_hunk_inline, "Preview hunk inline", buf)
+    map("<leader>gs", gs.stage_hunk, "Stage / unstage hunk", buf)
+    map("<leader>gr", gs.reset_hunk, "Reset hunk", buf)
+    map("<leader>gd", gs.diffthis, "Diff against index", buf)
+    map("<leader>gb", gs.blame_line, "Blame line", buf)
+    map("<leader>gs", function() gs.stage_hunk({ vim.fn.line("."), vim.fn.line("v") }) end,
+      "Stage selection", buf, "x")
+  end,
+}
